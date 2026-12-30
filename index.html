@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bursa Adhantari</title>
+<meta name="claude:search" content="Bursa Adhantari is a practice stock trading simulator for a fictional country, using virtual ADH money. Buy and sell four fictional stocks, view candlestick charts, order book, rankings and a portfolio in a light, mobile brokerage style.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#1c2127;--mut:#7a828c;--line:#eceef1;--brand:#0b9f6c;--on:#fff;--gold:#e6a100;--up:#0b9f6c;--dn:#e5484d}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font:14px/1.4 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+#app{max-width:480px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px 160px}
+h1{font-size:22px;font-weight:800;margin-bottom:14px}
+h2{font-size:15px;margin:22px 0 8px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border-bottom:1px solid var(--line);text-align:left}
+.row:last-child{border:0}
+.row>.grow{flex:1;min-width:0}
+.row>span:last-child,.row>div:last-child{margin-left:auto}
+.row small,.mut{color:var(--mut);font-size:12px;display:block}
+.row .grow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.spark{width:56px;height:26px;flex:none}
+.r{text-align:right;min-width:68px}.up{color:var(--up)}.dn{color:var(--dn)}
+.r small.up,.r small.dn{font-weight:600}
+.star{font-size:20px;color:var(--gold)}
+input{width:100%;padding:11px 16px;border-radius:8px;border:1px solid var(--line);background:#f5f6f8}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}
+.tabs button{padding:6px 14px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap;font-weight:600}
+.tabs button.on{border-color:var(--brand);color:var(--brand);background:#0b9f6c14}
+.seg{display:flex;border-bottom:1px solid var(--line);margin:14px -16px 12px}
+.seg button{flex:1;padding:11px;font-weight:600;color:var(--mut)}
+.seg button.on{color:var(--ink);box-shadow:inset 0 -2px var(--brand)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 14px;margin-bottom:12px;font-size:12px}
+.stats div{display:flex;justify-content:space-between}
+.hero{border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 2px 10px #0000000a}
+.hero b{display:block;font-size:26px;font-weight:800;margin:2px 0 6px}
+nav[hidden]{display:none}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:160px;padding:9px 0;color:var(--mut);font-size:12px;font-weight:600}
+nav button.on{color:var(--brand)}
+nav svg{display:block;margin:0 auto 3px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+canvas{width:100%;height:290px;display:block;touch-action:pan-y;margin-top:6px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:13px;background:var(--card);border-radius:12px;overflow:hidden}
+th{color:var(--mut);font-weight:600;font-size:12px}th,td{padding:7px 10px}
+tfoot td{border-top:1px solid var(--line);font-weight:800}
+.act{display:flex;gap:10px;margin:14px 0}
+.act.bar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:10px 16px;background:var(--bg)}
+.btn{flex:1;padding:13px;border-radius:10px;font-weight:800;background:var(--line)}
+.buy{background:var(--up);color:var(--on)}.sell{background:var(--dn);color:#fff}
+dialog{margin:auto auto 0;width:100%;max-width:480px;border:0;border-radius:20px 20px 0 0;padding:20px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+
+#toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;width:max-content;max-width:90%;z-index:9;font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;font-size:13px}
+.cols>div{min-width:0;overflow-wrap:anywhere}
+.cols.sep{border-top:1px solid var(--line);padding-top:12px}
+.hero .cols b{display:block;font-size:13px;margin:0}
+.cols b{display:block}
+.pos{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.head{display:flex;align-items:center;gap:12px}.head .r{margin-left:auto}.head span>b,.head .r span{display:block}
+.pos .cols{border-top:1px solid var(--line);padding-top:10px}
+.empty{color:var(--mut);text-align:center;padding:22px;border:1px dashed var(--line);border-radius:12px}
+</style>
+</head>
+<body>
+<main id="app"><p style="padding:24px">Memuat Bursa Adhantari…</p></main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
+function fail(t){document.getElementById('app').textContent=t+' Periksa firebaseConfig dan koneksi, lalu buka lewat Firebase Hosting.'}
+addEventListener('error',e=>fail('Terjadi kesalahan: '+e.message));
+addEventListener('unhandledrejection',e=>fail('Terjadi kesalahan: '+(e.reason?.message||e.reason)));
+</script>
+<script type="module">
+let initializeApp,getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,getFirestore,doc,collection,getDoc,getDocs,setDoc,updateDoc,onSnapshot,runTransaction;
+// GANTI dengan konfigurasi dari Firebase Console > Project settings > Web app
+const firebaseConfig={apiKey:"AIzaSyDa-vFT5ZDZFRjnG1wUcoQxYTy324D90Hs",authDomain:"projek-negfik.firebaseapp.com",projectId:"projek-negfik",storageBucket:"projek-negfik.firebasestorage.app",messagingSenderId:"781505920847",appId:"1:781505920847:web:94d4681a44ba9930e9cf3a"};
+const READY=!firebaseConfig.apiKey.startsWith('ISI');
+const MODAL=1e8;
+let auth,db,user=null,u=null,market=null,isAdmin=false,users=[],timer=null,onPrice=null;
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.round(n).toLocaleString('id-ID');
+const short=n=>n>=1e9?(n/1e9).toFixed(2)+' M':n>=1e6?(n/1e6).toFixed(2)+' jt':fmt(n);
+const tick=n=>Math.max(50,Math.round(n/5)*5);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+function seeded(n){return()=>(n=(n*16807)%2147483647)/2147483647}
+const BASE=[
+ ['ACBK','Adhantari Capital Bank','Perbankan',4850],
+ ['SANI',"Sa'ad Razayan Banking",'Perbankan',3120],
+ ['ABEN','Al-Baraka Energy Company','Energi',2460],
+ ['MDMI','Morta Daryan Mining','Energi',1375]
+];
+const S=BASE.map(([k,name,sec,p],j)=>{
+  const r=seeded(1000+j*77),hist=[];let c=p;
+  for(let i=0;i<250;i++){
+    const o=tick(c*(1+(r()-.5)*.044));
+    hist.unshift({o,c,h:tick(Math.max(o,c)*(1+r()*.011)),l:tick(Math.min(o,c)*(1-r()*.011)),t:new Date(Date.now()-i*864e5),v:.15+r()*.85});
+    c=o;
+  }
+  return {k,name,sec,p,prev:p,day:[],hist,vol:0,book:null};
+});
+const by=k=>S.find(s=>s.k===k);
+const chg=s=>(s.p/s.prev-1)*100;
+const pct=v=>(v>0?'+':'')+v.toFixed(2)+'%';
+const cls=v=>v>0?'up':v<0?'dn':'';
+
+let me={cash:0,pos:{},watch:['ACBK','ABEN'],log:[]};
+try{me.watch=JSON.parse(localStorage.getItem('bursaADHwatch'))||me.watch}catch(e){}
+const save=()=>{try{localStorage.setItem('bursaADHwatch',JSON.stringify(me.watch))}catch(e){}};
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function makeBook(s){
+  const side=d=>[1,2,3,4,5,6].map(i=>({p:s.p+d*i*5,v:Math.round(rnd(50,1500))}));
+  s.book={bid:side(-1),ask:side(1)};
+}
+S.forEach(makeBook);
+
+let page='watch',cur=null,rank='Top Gainer',query='',range='1H',type='Candle',pick=null,view='Orderbook';
+
+const LOGO={ACBK:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="av" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#0b2a5b"/><path d="M32 11 52 51H41L32 31 23 51H12Z" fill="#fff"/><path d="m32 39 8 8-8 8-8-8Z" fill="#f2b84b"/></svg>',SANI:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="av" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#6d28d9"/><path d="M14 52V30a18 18 0 0 1 36 0v22h-9V30a9 9 0 0 0-18 0v22Z" fill="#fff"/><path d="m32 33 7 9-7 10-7-10Z" fill="#ffd166"/></svg>',ABEN:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="av" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#c2410c"/><circle cx="32" cy="32" r="22" fill="none" stroke="#fff" stroke-width="4"/><path d="M36 13 20 36h10l-3 16 17-25H33Z" fill="#ffd166"/></svg>',MDMI:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="av" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#0f766e"/><path d="M7 50 25 20l9 14 7-10 16 26Z" fill="#fff"/><path d="m25 20 7 11-7-3-6 3Z" fill="#99f6e4"/><path d="m46 9 7 7-7 7-7-7Z" fill="#ffd166"/></svg>'};
+const av=k=>LOGO[k];
+function spark(s){
+  const v=s.day.slice(-30).map(c=>c.c),lo=Math.min(...v),d=Math.max(...v)-lo||1;
+  return `<svg class="spark" viewBox="0 0 56 26" aria-hidden="true"><polyline fill="none" stroke="var(--${chg(s)<0?'dn':'up'})" stroke-width="1.5" points="${v.map((x,i)=>`${i*56/(v.length-1)},${24-(x-lo)/d*22}`).join(' ')}"/></svg>`;
+}
+const row=(s,extra)=>`<div class="row">${av(s.k)}<button class="grow" data-open="${s.k}" style="text-align:left"><b>${s.k}</b><small>${extra||s.name}</small></button>${spark(s)}
+<div class="r"><b>${fmt(s.p)}</b><small class="${cls(chg(s))}">${s.p>s.prev?'+':''}${fmt(s.p-s.prev)} (${pct(chg(s))})</small></div>
+<button class="star" data-star="${s.k}" aria-label="Watchlist ${s.k}">${me.watch.includes(s.k)?'★':'☆'}</button></div>`;
+function heroCard(){
+  const idx=f=>1000*S.reduce((a,s,i)=>a+s[f]/BASE[i][3],0)/S.length;
+  const now=idx('p'),m=(now/idx('prev')-1)*100;
+  return `<div class="hero"><span class="mut">Indeks Gabungan Adhantari</span><b>${now.toFixed(2)}</b><span class="${cls(m)}">${pct(m)} hari ini</span><span class="mut">${S.filter(s=>chg(s)>0).length} saham naik, ${S.filter(s=>chg(s)<0).length} turun</span></div>`;
+}
+
+const tabs=(list,on,attr)=>`<div class="tabs">${list.map(x=>`<button data-${attr}="${x}" class="${x===on?'on':''}">${x}</button>`).join('')}</div>`;
+
+function results(){
+  const q=query.toLowerCase();
+  const f=S.filter(s=>(s.k+s.name+s.sec).toLowerCase().includes(q));
+  return f.map(s=>row(s)).join('')||'<p class="row">Tidak ditemukan. Coba kode saham atau nama sektor.</p>';
+}
+function ranking(){
+  let l=[...S],info=()=>'';
+  if(rank==='Top Gainer')l=l.filter(s=>chg(s)>0).sort((a,b)=>chg(b)-chg(a));
+  if(rank==='Top Loser')l=l.filter(s=>chg(s)<0).sort((a,b)=>chg(a)-chg(b));
+  if(rank==='Top Value'){l.sort((a,b)=>b.p*b.vol-a.p*a.vol);info=s=>short(s.p*s.vol)+' ADH'}
+  if(rank==='Top Volume'){l.sort((a,b)=>b.vol-a.vol);info=s=>short(s.vol)+' lbr'}
+  return l.map(s=>row(s,info(s))).join('')||'<p class="row">Belum ada saham di kategori ini.</p>';
+}
+
+const views={
+ watch:()=>`<h1>Bursa Adhantari</h1>${heroCard()}<h2>Watchlist</h2><div class="list">${S.filter(s=>me.watch.includes(s.k)).map(s=>row(s)).join('')||'<p class="row">Watchlist kosong. Tambahkan saham lewat tanda ☆ di halaman Search.</p>'}</div>`,
+ search:()=>`<h1>Search</h1><input id="q" placeholder="Cari kode, nama, atau sektor" value="${query.replace(/"/g,'&quot;')}">
+  <div class="list" id="res" style="margin-top:8px">${results()}</div>
+  <h2>Peringkat pasar</h2>${tabs(['Top Gainer','Top Loser','Top Value','Top Volume'],rank,'rank')}<div class="list" id="rk">${ranking()}</div>`,
+ porto:()=>{
+  const list=Object.entries(me.pos);
+  const val=list.reduce((t,[k,x])=>t+by(k).p*x.q,0),cost=list.reduce((t,[,x])=>t+x.avg*x.q,0),pl=val-cost,plus=v=>(v>0?'+':'')+fmt(v);
+  const cell=(a,b,c='')=>`<div><span class="mut">${a}</span><b class="${c}">${b}</b></div>`;
+  const hold=list.map(([k,x])=>{const s=by(k),g=(s.p-x.avg)*x.q;return `<button class="pos" data-open="${k}">
+    <span class="head">${av(k)}<span><b>${k}</b><span class="mut">${x.q/100} lot</span></span><span class="r"><b class="${cls(g)}">${plus(g)}</b><span class="${cls(g)}">${pct((s.p/x.avg-1)*100)}</span></span></span>
+    <span class="cols">${cell('Harga rata-rata',fmt(x.avg))}${cell('Harga kini',fmt(s.p))}${cell('Nilai pasar',fmt(s.p*x.q))}</span></button>`}).join('');
+  const log=me.log.map(t=>`<div class="row"><span class="grow"><b class="${t.side==='Beli'?'up':'dn'}">${t.side}</b> <b>${t.k}</b><small>${t.time}</small></span><span class="r"><b>${fmt(t.p*t.lot*100)}</b><small>${t.lot} lot @ ${fmt(t.p)}</small></span></div>`).join('');
+  return `<div class="head"><h1 style="margin:0;flex:1">Portofolio</h1><button data-logout class="mut">${READY?'Keluar':'Mode demo'}</button></div><br>
+  <div class="hero"><span class="mut">Total aset (ADH)</span><b>${fmt(me.cash+val)}</b>
+    <div class="cols">${cell('Untung/rugi',plus(pl),cls(pl))}${cell('Imbal hasil',pct(cost?pl/cost*100:0),cls(pl))}</div>
+    <div class="cols sep">${cell('Modal saham',fmt(cost))}${cell('Nilai saham',fmt(val))}${cell('Kas',fmt(me.cash))}</div></div>
+  <h2>Saham dimiliki (${list.length})</h2>${hold||'<p class="empty">Belum punya saham. Beli saham pertama dari halaman Search.</p>'}
+  <h2>Riwayat transaksi</h2>${log?`<div class="list">${log}</div>`:'<p class="empty">Belum ada transaksi.</p>'}`;
+ },
+ admin:()=>`<h1>Panel Admin</h1>
+  <div class="tabs"><button data-admin="open">${market.open?'Tutup pasar':'Buka pasar'}</button><button data-admin="sim" class="${timer?'on':''}">${timer?'Hentikan simulasi':'Mulai simulasi'}</button><button data-admin="newday">Hari baru</button></div>
+  <p class="mut">Simulasi berjalan selama halaman admin ini tetap terbuka.</p>
+  <h2>Atur harga</h2><div class="list">${S.map(s=>`<div class="row"><span class="grow"><b>${s.k}</b><small>${fmt(s.p)} ADH</small></span><input id="p-${s.k}" type="number" step="5" placeholder="Harga baru" style="width:130px"><button data-admin="price" data-id="${s.k}" class="up"><b>Simpan</b></button></div>`).join('')}</div>
+  <h2>Pengguna</h2><div class="tabs"><button data-admin="users">Muat daftar</button></div><div class="list">${users.map(x=>`<div class="row"><span class="grow"><b>${esc(x.name)}</b><small>${esc(x.email)}</small><small>Kas ${fmt(Number(x.cash))} ADH</small></span><button data-admin="reset" data-id="${esc(x.id)}" class="dn">Reset</button></div>`).join('')}</div>`,
+ detail:()=>{
+  const s=by(cur),d=s.p-s.prev;
+  const {bid,ask}=s.book,max=Math.max(...bid.concat(ask).map(x=>x.v));
+  const bar=(v,c,dir)=>`style="background:linear-gradient(to ${dir},color-mix(in srgb,var(--${c}) 20%,transparent) ${v/max*100}%,transparent 0)"`;
+  const book=`<table><thead><tr><th>Lot</th><th>Bid</th><th>Offer</th><th>Lot</th></tr></thead><tbody>${bid.map((x,i)=>`<tr><td ${bar(x.v,'up','left')}>${fmt(x.v)}</td><td class="up">${fmt(x.p)}</td><td class="dn">${fmt(ask[i].p)}</td><td ${bar(ask[i].v,'dn','right')}>${fmt(ask[i].v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>${fmt(bid.reduce((t,x)=>t+x.v,0))}</td><td colspan="2" class="mut">Total</td><td>${fmt(ask.reduce((t,x)=>t+x.v,0))}</td></tr></tfoot></table>`;
+  const d1=s.day,stats=[['Open',fmt(d1[0].o)],['High',fmt(Math.max(...d1.map(c=>c.h)))],['Low',fmt(Math.min(...d1.map(c=>c.l)))],['Prev',fmt(s.prev)],['Vol',short(s.vol)],['Val',short(s.vol*s.p)]];
+  return `<button data-back>‹ Kembali</button>
+  <div class="row">${av(s.k)}<div class="grow"><h1 style="margin:0">${s.k}</h1><span class="mut">${s.name}, sektor ${s.sec}</span></div><button class="star" data-star="${s.k}" aria-label="Watchlist">${me.watch.includes(s.k)?'★':'☆'}</button></div>
+  <h1 style="margin:8px 0 0">${fmt(s.p)} <small style="font-size:13px">ADH</small></h1><b class="${cls(d)}">${d>0?'+':''}${fmt(d)} (${pct(chg(s))})</b> hari ini
+  ${tabs(['1H','1B','3B','1T'],range,'range')}${tabs(['Candle','Garis'],type,'type')}<div class="mut" id="info">Sentuh grafik untuk melihat detail</div><canvas id="cv" aria-label="Grafik harga ${s.k}"></canvas>
+  <h2>Orderbook</h2><div class="stats">${stats.map(([a,b])=>`<div><span class="mut">${a}</span><b>${b}</b></div>`).join('')}</div>${book}
+  <div class="act bar"><button class="btn buy" data-trade="Beli">Buy</button><button class="btn sell" data-trade="Jual">Sell</button></div>`;
+ }
+};
+
+function candles(){
+  const s=by(cur);
+  if(range==='1H')return s.day;
+  if(range==='1B')return s.hist.slice(-22);
+  if(range==='3B')return s.hist.slice(-66);
+  const out=[];
+  for(let i=0;i<s.hist.length;i+=5){
+    const g=s.hist.slice(i,i+5);
+    out.push({o:g[0].o,c:g.at(-1).c,h:Math.max(...g.map(x=>x.h)),l:Math.min(...g.map(x=>x.l)),t:g.at(-1).t,v:g.reduce((a,x)=>a+x.v,0)/g.length});
+  }
+  return out;
+}
+const when=t=>range==='1H'?t.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):t.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'2-digit'});
+
+function draw(){
+  const cv=$('#cv');if(!cv)return;
+  const d=candles(),W=cv.clientWidth,H=290,r=devicePixelRatio||1,g=cv.getContext('2d');
+  cv.width=W*r;cv.height=H*r;g.scale(r,r);
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n);
+  const hi=Math.max(...d.map(x=>x.h)),lo=Math.min(...d.map(x=>x.l)),w=W-46,step=w/d.length;
+  const X=i=>i*step+step/2,Y=v=>10+(hi-v)/(hi-lo||1)*(H-90);
+  const line=(a,b,c,e,col,lw=1)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(a,b);g.lineTo(c,e);g.stroke()};
+  g.font='11px Figtree,sans-serif';
+  for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3;line(0,Y(v),w,Y(v),css('line'));g.fillStyle=css('mut');g.fillText(fmt(v),w+5,Y(v)+4)}
+  d.forEach((c,i)=>{
+    const col=css(c.c>=c.o?'up':'dn');
+    if(type==='Candle'){
+      line(X(i),Y(c.h),X(i),Y(c.l),col);
+      g.fillStyle=col;g.fillRect(X(i)-step*.35,Y(Math.max(c.o,c.c)),step*.7,Math.max(1,Math.abs(Y(c.o)-Y(c.c))));
+    }else if(i)line(X(i-1),Y(d[i-1].c),X(i),Y(c.c),css('brand'),2);
+  });
+  d.forEach((c,i)=>{g.globalAlpha=.4;g.fillStyle=css(c.c>=c.o?'up':'dn');g.fillRect(X(i)-step*.35,H-20-c.v*44,step*.7,c.v*44);g.globalAlpha=1});
+  const last=d.at(-1),lc=css(last.c>=last.o?'up':'dn');
+  g.setLineDash([3,3]);line(0,Y(last.c),w,Y(last.c),lc);g.setLineDash([]);
+  g.fillStyle=lc;g.fillRect(w,Y(last.c)-8,46,16);g.fillStyle='#fff';g.fillText(fmt(last.c),w+5,Y(last.c)+4);
+  g.fillStyle=css('mut');
+  ['left','center','right'].forEach((a,i)=>{g.textAlign=a;g.fillText(when(d[Math.round((d.length-1)*i/2)].t),w*i/2,H-6)});
+  const show=i=>{const c=d[i];$('#info').textContent=`${when(c.t)}  O ${fmt(c.o)}  H ${fmt(c.h)}  L ${fmt(c.l)}  C ${fmt(c.c)}`};
+  if(pick!==null&&d[pick]){line(X(pick),0,X(pick),H-20,css('gold'));show(pick)}
+  cv.onpointerdown=cv.onpointermove=e=>{pick=Math.max(0,Math.min(d.length-1,Math.floor(e.offsetX/step)));draw()};
+}
+
+function render(){
+  const gate=!user?'<h1>Bursa Adhantari</h1><p class="mut">Latihan saham dengan uang virtual ADH. Modal awal 100 juta, bukan uang asli.</p><div class="act"><button class="btn buy" data-login>Masuk dengan Google</button></div>'
+   :!market?(isAdmin?'<h1>Siapkan pasar</h1><div class="act"><button class="btn buy" data-admin="init">Buat data pasar</button></div>':'<p class="empty">Pasar belum disiapkan admin.</p>')
+   :!u?'<p class="empty">Memuat akun…</p>':'';
+  if(gate){$('#app').innerHTML=gate;$('#nav').innerHTML='';$('#nav').hidden=true;return}
+  $('#nav').hidden=false;
+  $('#app').innerHTML=views[cur?'detail':page]();
+  const ic={watch:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5',porto:'M4 8h16v12H4zM9 8V4h6v4M4 13h16',admin:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'};
+  $('#nav').innerHTML=[['watch','Watchlist'],['search','Search'],['porto','Portofolio'],...(isAdmin?[['admin','Admin']]:[])].map(([id,t])=>`<button data-page="${id}" class="${id===page?'on':''}"><svg viewBox="0 0 24 24"><path d="${ic[id]}"/></svg>${t}</button>`).join('');
+  draw();
+}
+
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.id);toast.id=setTimeout(()=>e.style.display='none',2500)}
+
+function trade(side){
+  const k=cur,buy=side==='Beli',own=(me.pos[k]?.q||0)/100,dlg=$('#dlg');
+  dlg.innerHTML=`<h2 style="margin-top:0">${side} ${k}</h2>
+  <p class="mut">${buy?'Kas tersedia '+fmt(me.cash)+' ADH':'Dimiliki '+own+' lot'}. 1 lot = 100 lembar.</p>
+  <input id="lot" type="number" inputmode="numeric" min="1" value="1" aria-label="Jumlah lot">
+  <p id="tot" style="margin-top:10px;font-weight:800"></p>
+  <div class="act"><button class="btn" id="no">Batal</button><button class="btn ${buy?'buy':'sell'}" id="ok">${side}</button></div>`;
+  onPrice=()=>$('#tot').textContent=`Harga ${fmt(by(k).p)}, total ${fmt(by(k).p*100*(+$('#lot').value||0))} ADH`;
+  onPrice();$('#lot').oninput=onPrice;
+  $('#no').onclick=()=>dlg.close();
+  $('#ok').onclick=async()=>{
+    const lot=+$('#lot').value,btn=$('#ok');
+    if(!Number.isInteger(lot)||lot<1)return $('#tot').textContent='Isi jumlah lot minimal 1.';
+    btn.disabled=true;
+    try{
+      await runTransaction(db,async tx=>{
+        const mref=doc(db,'market','data'),uref=doc(db,'users',user.uid);
+        const m=(await tx.get(mref)).data(),d=(await tx.get(uref)).data();
+        const p=m.stocks[k].p,q=lot*100*(buy?1:-1),old=d.pos[k]||0,cost=d.cost[k]||0;
+        if(!m.open)throw Error('Pasar sedang ditutup.');
+        if(d.cash-p*q<0)throw Error('Kas tidak cukup.');
+        if(old+q<0)throw Error('Lot yang dimiliki tidak cukup.');
+        tx.update(uref,{cash:d.cash-p*q,['pos.'+k]:old+q,['cost.'+k]:buy?cost+p*q:Math.round(cost*(old+q)/old),
+          last:{k,q},log:[{side,k,lot,p,time:new Date().toLocaleString('id-ID')},...d.log].slice(0,30)});
+      });
+      dlg.close();toast(`${side} ${lot} lot ${k} berhasil`);
+    }catch(e){btn.disabled=false;$('#tot').textContent=e.code?'Order gagal. Coba lagi.':e.message}
+  };
+  dlg.showModal();
+}
+const rerender=()=>{
+  if($('#dlg').open){onPrice?.();return}
+  const f=document.activeElement;
+  if(f.id==='q'){$('#res').innerHTML=results();$('#rk').innerHTML=ranking()}
+  else if(f.tagName!=='INPUT')render();
+};
+
+/* ---------- Panel Admin ---------- */
+const mref=()=>doc(db,'market','data');
+const freshMarket=()=>({open:true,stocks:Object.fromEntries(BASE.map(([k,,,p])=>[k,{p,prev:p,vol:0,day:[{o:p,h:p,l:p,c:p,t:Date.now(),v:.5}]}]))});
+function move(st,p){
+  p=tick(p);let c=st.day.at(-1);
+  if(!c||Date.now()-c.t>3e5){c={o:st.p,h:st.p,l:st.p,c:st.p,t:Date.now(),v:.15+Math.random()*.85};st.day=[...st.day,c].slice(-48)}
+  c.c=p;c.h=Math.max(c.h,p);c.l=Math.min(c.l,p);st.p=p;
+}
+async function editMarket(fn){
+  await runTransaction(db,async tx=>{const m=(await tx.get(mref())).data();fn(m);tx.set(mref(),m)});
+}
+function toggleSim(){
+  if(timer){clearInterval(timer);timer=null;return}
+  timer=setInterval(()=>editMarket(m=>{
+    if(!m.open)return;
+    Object.values(m.stocks).forEach(st=>{
+      move(st,Math.min(st.prev*1.2,Math.max(st.prev*.8,st.p+[-10,-5,0,5,10][Math.floor(rnd(0,5))])));
+      st.vol+=Math.round(rnd(100,5000))*100;
+    });
+  }).catch(()=>toast('Simulasi gagal menyimpan harga.')),10000);
+}
+const loadUsers=async()=>{users=(await getDocs(collection(db,'users'))).docs.map(d=>({id:d.id,...d.data()}));render()};
+async function admin(cmd,arg){
+  if(cmd==='init')await setDoc(mref(),freshMarket());
+  if(cmd==='open')await editMarket(m=>{m.open=!m.open});
+  if(cmd==='sim')toggleSim();
+  if(cmd==='newday')await editMarket(m=>Object.values(m.stocks).forEach(st=>{st.prev=st.p;st.vol=0;st.day=[]; move(st,st.p)}));
+  if(cmd==='price'){
+    const p=+$('#p-'+arg).value;
+    if(!(p>=50))return toast('Harga minimal 50 ADH.');
+    await editMarket(m=>move(m.stocks[arg],p));
+  }
+  if(cmd==='reset'){await updateDoc(doc(db,'users',arg),{cash:MODAL,pos:{},cost:{},log:[]});await loadUsers()}
+  if(cmd==='users')return loadUsers();
+  toast('Tersimpan');render();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const a=b.dataset;
+  if(a.page){page=a.page;cur=null;scrollTo(0,0)}
+  else if(a.open){cur=a.open;pick=null;scrollTo(0,0)}
+  else if('back' in a)cur=null;
+  else if(a.star){const i=me.watch.indexOf(a.star);i<0?me.watch.push(a.star):me.watch.splice(i,1);save()}
+  else if(a.view){view=a.view;pick=null}
+  else if(a.rank)rank=a.rank;
+  else if(a.range){range=a.range;pick=null}
+  else if(a.type)type=a.type;
+  else if(a.trade)return trade(a.trade);
+  else if('login' in a)return signInWithPopup(auth,new GoogleAuthProvider()).catch(()=>toast('Gagal masuk. Cek domain dan provider Google.'));
+  else if('logout' in a){if(!READY)return;clearInterval(timer);timer=null;return signOut(auth)}
+  else if(a.admin)return admin(a.admin,a.id).catch(()=>toast('Gagal. Cek hak admin.'));
+  else return;
+  render();
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;$('#res').innerHTML=results()}});
+addEventListener('resize',draw);
+
+function applyUser(d){
+  u=d;me.cash=d.cash;me.log=d.log;
+  me.pos=Object.fromEntries(Object.entries(d.pos).filter(([,q])=>q>0).map(([k,q])=>[k,{q,avg:d.cost[k]/q}]));
+}
+function applyMarket(d){
+  market=d;if(!d)return;
+  S.forEach(s=>{
+    const m=d.stocks[s.k];
+    Object.assign(s,{p:m.p,prev:m.prev,vol:m.vol,day:m.day.map(c=>({...c,t:new Date(c.t)}))});
+    const c=s.hist.at(-1);c.c=s.p;c.h=Math.max(c.h,s.p);c.l=Math.min(c.l,s.p);
+    makeBook(s);
+  });
+}
+function demo(){
+  let store={'market/data':freshMarket(),'users/demo':{name:'Pengguna demo',email:'demo',cash:MODAL,pos:{},cost:{},log:[]}};
+  try{store=JSON.parse(localStorage.getItem('bursaADHdemo'))||store}catch(e){}
+  const keep=()=>{try{localStorage.setItem('bursaADHdemo',JSON.stringify(store))}catch(e){}};
+  const read=r=>({data:()=>structuredClone(store[r])});
+  const sync=()=>{keep();applyMarket(store['market/data']);applyUser(store['users/demo']);rerender()};
+  const patch=(r,o)=>{for(const [key,v] of Object.entries(o)){const [a,b]=key.split('.');b?store[r][a][b]=v:store[r][a]=v}};
+  doc=(_,c,id)=>c+'/'+id;collection=()=>0;
+  setDoc=async(r,v)=>{store[r]=v;sync()};
+  updateDoc=async(r,o)=>{patch(r,o);sync()};
+  getDocs=async()=>({docs:[{id:'demo',...read('users/demo')}]});
+  runTransaction=async(_,fn)=>{await fn({get:async r=>read(r),set:(r,v)=>{store[r]=v},update:patch});sync()};
+  user={uid:'demo'};isAdmin=true;sync();toggleSim();render();
+}
+async function online(){
+  const base='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+  const [A,B,C]=await Promise.all(['app','auth','firestore'].map(n=>import(base+n+'.js')));
+  ({initializeApp}=A);
+  ({getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}=B);
+  ({getFirestore,doc,collection,getDoc,getDocs,setDoc,updateDoc,onSnapshot,runTransaction}=C);
+  const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
+  let subs=[];
+  onAuthStateChanged(auth,async x=>{
+    subs.forEach(f=>f());subs=[];user=x;u=market=null;isAdmin=false;users=[];cur=null;page='watch';
+    if(!x)return render();
+    const uref=doc(db,'users',x.uid);
+    isAdmin=(await getDoc(doc(db,'admins',x.uid))).exists();
+    if(!(await getDoc(uref)).exists())await setDoc(uref,{name:x.displayName||'',email:x.email,cash:MODAL,pos:{},cost:{},log:[]});
+    subs.push(onSnapshot(uref,d=>{if(d.data()){applyUser(d.data());rerender()}}));
+    subs.push(onSnapshot(mref(),d=>{applyMarket(d.data()||null);rerender()}));
+  });
+  render();
+}
+if(READY)online().catch(e=>fail('Firebase gagal dimuat: '+e.message));
+else demo();
+</script>
+</body>
+</html>
